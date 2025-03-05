@@ -3,6 +3,7 @@
 import ssl
 import sys
 
+from typing import Optional
 from xmlrpc.client import _Method, SafeTransport, Transport, ServerProxy
 
 from tcms_api.version import __version__
@@ -58,7 +59,14 @@ class TCMSXmlrpc:
     session_cookie_name = "sessionid"
     transport = None
 
-    def __init__(self, username, password, url, allow_unverified_ssl: bool = False, extra_headers: list[tuple[str, str]]=[]):
+    def __init__(
+        self,
+        username,
+        password,
+        url,
+        allow_unverified_ssl: bool = False,
+        extra_headers: Optional[list[tuple[str, str]]] = None,
+    ):
         if self.transport is None:
             if url.startswith("https://"):
                 self.transport = SafeCookieTransport()
@@ -70,7 +78,7 @@ class TCMSXmlrpc:
         if allow_unverified_ssl:
             ssl._create_default_https_context = ssl._create_unverified_context
 
-        if len(extra_headers) > 0:
+        if extra_headers:
             self.transport._headers += extra_headers
 
         self.server = TCMSProxy(
