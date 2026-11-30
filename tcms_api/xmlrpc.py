@@ -63,13 +63,15 @@ class TCMSXmlrpc:
         username,
         password,
         url,
-        extra_headers: Optional[list[tuple[str, str]]] = None,
+        extra_headers: Optional[dict[str, str]] = None,
     ):
+        headers = list((extra_headers or {}).items())
+
         if self.transport is None:
             if url.startswith("https://"):
-                self.transport = SafeCookieTransport(headers=extra_headers or ())
+                self.transport = SafeCookieTransport(headers=headers)
             elif url.startswith("http://"):
-                self.transport = CookieTransport(headers=extra_headers or ())
+                self.transport = CookieTransport(headers=headers)
             else:
                 raise RuntimeError("Unrecognized URL scheme")
 
