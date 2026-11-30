@@ -95,13 +95,11 @@ class _ConnectionProxy:
     def __init__(
         self,
         config,
-        allow_unverified_ssl: bool = False,
         extra_headers: Optional[list[tuple[str, str]]] = None,
     ):
         self.__connected_since = datetime(2024, 1, 1, 0, 0)
         self.__connection = None
         self.__config = config
-        self.__allow_unverified_ssl = allow_unverified_ssl
         self.__extra_headers = extra_headers or []
 
     @staticmethod
@@ -145,7 +143,6 @@ class _ConnectionProxy:
                 config["tcms"]["username"],
                 config["tcms"]["password"],
                 server_url,
-                allow_unverified_ssl=self.__allow_unverified_ssl,
                 extra_headers=self.__extra_headers,
             )
         except KeyError as err:
@@ -189,7 +186,6 @@ class TCMS:  # pylint: disable=too-few-public-methods
         url=None,
         username=None,
         password=None,
-        allow_unverified_ssl: bool = False,
         extra_headers: Optional[list[tuple[str, str]]] = None,
     ):
         self.config = {
@@ -200,7 +196,6 @@ class TCMS:  # pylint: disable=too-few-public-methods
             }
         }
 
-        self.allow_unverified_ssl = allow_unverified_ssl
         self.extra_headers = extra_headers or []
 
     @property
@@ -220,6 +215,5 @@ class TCMS:  # pylint: disable=too-few-public-methods
         """
         return _ConnectionProxy(
             config=self.config,
-            allow_unverified_ssl=self.allow_unverified_ssl,
             extra_headers=self.extra_headers,
         )
