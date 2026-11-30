@@ -67,14 +67,11 @@ class TCMSXmlrpc:
     ):
         if self.transport is None:
             if url.startswith("https://"):
-                self.transport = SafeCookieTransport()
+                self.transport = SafeCookieTransport(headers=extra_headers or ())
             elif url.startswith("http://"):
-                self.transport = CookieTransport()
+                self.transport = CookieTransport(headers=extra_headers or ())
             else:
                 raise RuntimeError("Unrecognized URL scheme")
-
-        if extra_headers:
-            self.transport._headers += extra_headers
 
         self.server = TCMSProxy(
             url, transport=self.transport, verbose=VERBOSE, allow_none=1
