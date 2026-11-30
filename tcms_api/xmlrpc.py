@@ -1,6 +1,5 @@
 # pylint: disable=protected-access,too-few-public-methods
 
-import ssl
 import sys
 
 from typing import Optional
@@ -64,7 +63,6 @@ class TCMSXmlrpc:
         username,
         password,
         url,
-        allow_unverified_ssl: bool = False,
         extra_headers: Optional[list[tuple[str, str]]] = None,
     ):
         if self.transport is None:
@@ -74,9 +72,6 @@ class TCMSXmlrpc:
                 self.transport = CookieTransport()
             else:
                 raise RuntimeError("Unrecognized URL scheme")
-
-        if allow_unverified_ssl:
-            ssl._create_default_https_context = ssl._create_unverified_context
 
         if extra_headers:
             self.transport._headers += extra_headers
