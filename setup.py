@@ -41,7 +41,7 @@ setup(
     maintainer="Kiwi TCMS",
     maintainer_email="info@kiwitcms.org",
     url="https://github.com/kiwitcms/tcms-api",
-    python_requires=">=3.6",
+    python_requires=">=3.9",
     install_requires=get_install_requires("requirements.txt"),
     classifiers=[
         "Development Status :: 5 - Production/Stable",
