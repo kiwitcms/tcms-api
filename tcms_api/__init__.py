@@ -95,12 +95,12 @@ class _ConnectionProxy:
     def __init__(
         self,
         config,
-        extra_headers: Optional[list[tuple[str, str]]] = None,
+        extra_headers: Optional[dict[str, str]] = None,
     ):
         self.__connected_since = datetime(2024, 1, 1, 0, 0)
         self.__connection = None
         self.__config = config
-        self.__extra_headers = extra_headers or []
+        self.__extra_headers = extra_headers or {}
 
     @staticmethod
     def server_url(config):
@@ -186,7 +186,7 @@ class TCMS:  # pylint: disable=too-few-public-methods
         url=None,
         username=None,
         password=None,
-        extra_headers: Optional[list[tuple[str, str]]] = None,
+        extra_headers: Optional[dict[str, str]] = None,
     ):
         self.config = {
             "tcms": {
@@ -196,7 +196,7 @@ class TCMS:  # pylint: disable=too-few-public-methods
             }
         }
 
-        self.extra_headers = extra_headers or []
+        self.extra_headers = extra_headers or {}
 
     @property
     def exec(self):
