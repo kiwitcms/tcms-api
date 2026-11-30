@@ -87,12 +87,7 @@ import os
 from configparser import ConfigParser
 from datetime import datetime, timedelta
 
-try:
-    from distutils.util import strtobool  # pylint: disable=deprecated-module
-except ModuleNotFoundError:
-    from setuptools.dist import strtobool
-
-from tcms_api.xmlrpc import TCMSXmlrpc, TCMSKerbXmlrpc
+from tcms_api.xmlrpc import TCMSXmlrpc
 
 
 class _ConnectionProxy:
@@ -115,6 +110,8 @@ class _ConnectionProxy:
         return config["tcms"]["url"].replace("json-rpc", "xml-rpc")
 
     def create_connection(self):
+        path = None
+
         # try authentication credentials from Python arguments first
         if self.__config["tcms"]["url"]:
             config = self.__config
@@ -134,21 +131,15 @@ class _ConnectionProxy:
             config = ConfigParser()
             config.read(path)
 
-        rpc_implementor = None
         server_url = self.server_url(config)
-        if strtobool(config["tcms"].get("use_kerberos", "False")):
-            # use Kerberos
-            rpc_implementor = TCMSKerbXmlrpc(None, None, server_url)
-        else:
-            try:
-                # use password authentication
-                rpc_implementor = TCMSXmlrpc(
-                    config["tcms"]["username"],
-                    config["tcms"]["password"],
-                    server_url,
-                )
-            except KeyError as err:
-                raise RuntimeError(f"username/password required in '{path}'") from err
+        try:
+            rpc_implementor = TCMSXmlrpc(
+                config["tcms"]["username"],
+                config["tcms"]["password"],
+                server_url,
+            )
+        except KeyError as err:
+            raise RuntimeError(f"username/password required in '{path}'") from err
 
         self.__connected_since = datetime.now()
         return rpc_implementor.server

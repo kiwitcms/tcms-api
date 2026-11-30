@@ -77,7 +77,7 @@ jobs:
     - name: Collect logs
       if: always()
       run: |
-        docker compose -f tests/krb5/docker-compose.yml logs --no-color > /tmp/docker-compose.log
+        docker compose -f tests/integration/docker-compose.yml logs --no-color > /tmp/docker-compose.log
 
     - name: Upload logs
       uses: actions/upload-artifact@v7

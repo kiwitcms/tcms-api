@@ -4,4 +4,5 @@ build
 flake8
 pylint
 pytest
+requests
 twine

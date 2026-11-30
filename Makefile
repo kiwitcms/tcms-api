@@ -11,7 +11,7 @@ pylint:
 
 .PHONY: test
 test:
-	pytest -v --ignore=tests/krb5/ tests/
+	pytest -v --ignore=tests/integration/ tests/
 
 .PHONY: build
 build:
@@ -23,18 +23,18 @@ build-services:
 
 .PHONY: run-services
 run-services:
-	docker compose -f tests/krb5/docker-compose.yml up -d
+	docker compose -f tests/integration/docker-compose.yml up -d
 	docker exec -i web_kiwitcms_org /Kiwi/manage.py migrate
 	docker exec -i web_kiwitcms_org /Kiwi/manage.py createsuperuser --noinput --username super-root --email root@example.com
-	cat tests/krb5/db_init.py | docker exec -i web_kiwitcms_org /Kiwi/manage.py shell
+	cat tests/integration/db_init.py | docker exec -i web_kiwitcms_org /Kiwi/manage.py shell
 	@echo "=== add the following to client's /etc/hosts ==="
 	@echo "--- web.kiwitcms.org ---"
 	@docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' web_kiwitcms_org
 
 .PHONY: verify-integration
 verify-integration:
-	PYTHONPATH=. pytest -v ./tests/krb5/integration_test.py
+	PYTHONPATH=. pytest -v ./tests/integration/integration_test.py
 
 .PHONY: verify-credentials-via-python
 verify-credentials-via-python:
-	PYTHONPATH=. pytest -v ./tests/krb5/python_credentials_test.py
+	PYTHONPATH=. pytest -v ./tests/integration/python_credentials_test.py
