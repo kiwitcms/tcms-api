@@ -52,7 +52,7 @@ class SafeCookieTransport(SafeTransport, CookieTransport):
 
 class TCMSXmlrpc:
     """
-    XML-RPC client for username/password authentication.
+    XML-RPC client for username/password or bearer token authentication.
     """
 
     session_cookie_name = "sessionid"
@@ -65,8 +65,15 @@ class TCMSXmlrpc:
         url,
         extra_headers: Optional[dict[str, str]] = None,
     ):
+        has_authorization = any(
+            header.lower() == "authorization" for header in (extra_headers or {})
+        )
         headers = list((extra_headers or {}).items())
 
+        if has_authorization and not url.startswith("https://"):
+            raise RuntimeError(
+                f"https:// required for token authentication. URL provided: {url}"
+            )
         if self.transport is None:
             if url.startswith("https://"):
                 self.transport = SafeCookieTransport(headers=headers)
@@ -83,13 +90,10 @@ class TCMSXmlrpc:
         self.password = password
         self.url = url
 
-        self.login()
+        if not has_authorization:
+            self.login()
 
     def login(self):
-        # note: do not override .login()
-        self._do_login()
-
-    def _do_login(self):
         """
         Login in the web app to save a session cookie in the cookie jar!
         """

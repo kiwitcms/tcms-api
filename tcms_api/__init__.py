@@ -39,6 +39,16 @@ Minimal config file ``~/.tcms.conf``::
     username = your-username
     password = your-password
 
+To authenticate with an OAuth2 bearer token instead of username/password::
+
+    [tcms]
+    url = https://tcms.server/xml-rpc/
+    token = your-access-token
+
+Token authentication requires HTTPS. When both ``token`` and ``username``/``password``
+are configured, the token takes precedence. An explicit ``Authorization`` header
+passed via ``extra_headers`` takes precedence over a configured ``token``.
+
 
 .. important::
 
@@ -70,6 +80,13 @@ After tcms-api v13.2 you can pass connection configuration directly as
 arguments when initializing the TCMS() class::
 
     TCMS("https://kiwitcms.example.com/xml-rpc/", "api-bot", "keep-me-secret").exec
+
+Tokens can also be passed as an HTTP header, without username/password::
+
+    TCMS(
+        "https://kiwitcms.example.com/xml-rpc/",
+        extra_headers={"Authorization": "Bearer <token>"},
+    ).exec
 
 
 .. important::
@@ -138,15 +155,36 @@ class _ConnectionProxy:
             config.read(path)
 
         server_url = self.server_url(config)
-        try:
-            rpc_implementor = TCMSXmlrpc(
-                config["tcms"]["username"],
-                config["tcms"]["password"],
-                server_url,
-                extra_headers=self.__extra_headers,
-            )
-        except KeyError as err:
-            raise RuntimeError(f"username/password required in '{path}'") from err
+
+        token = config["tcms"].get("token")
+        extra_headers = dict(self.__extra_headers)
+        has_authorization = any(
+            header.lower() == "authorization" for header in extra_headers
+        )
+
+        # use a configured token only when no Authorization header was passed
+        if token and not has_authorization:
+            extra_headers["Authorization"] = f"Bearer {token}"
+            has_authorization = True
+
+        if has_authorization:
+            username = None
+            password = None
+        else:
+            try:
+                username = config["tcms"]["username"]
+                password = config["tcms"]["password"]
+                if not (username and password):
+                    raise KeyError("username/password")
+            except KeyError as err:
+                raise RuntimeError(f"username/password required in '{path}'") from err
+
+        rpc_implementor = TCMSXmlrpc(
+            username,
+            password,
+            server_url,
+            extra_headers=extra_headers,
+        )
 
         self.__connected_since = datetime.now()
         return rpc_implementor.server
