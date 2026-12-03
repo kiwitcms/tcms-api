@@ -9,6 +9,55 @@ from functools import lru_cache as cache
 from . import TCMS
 from .version import __version__
 
+_TEST_CASE_FIELDS_ATTRIBUTE = "__kiwitcms_TestCase_fields__"
+
+
+class TestCase:  # pylint: disable=too-few-public-methods
+    """
+    Decorator which attaches ``tcms.testcases.models.TestCase`` model
+    fields to a test function. Test suite authors can use it to tell
+    Python test runner plugins which test case a test function belongs
+    to::
+
+        from tcms_api.plugin_helpers import TestCase
+
+        @TestCase(id=45)
+        def test_coupon_guest():
+            ...
+
+        @TestCase(summary="Guest can apply a coupon at checkout")
+        def test_coupon_guest_v2():
+            ...
+
+    The keyword arguments are passed to ``TestCase.create()`` verbatim.
+
+    .. versionadded:: 17.3
+    """
+
+    def __init__(self, **fields):
+        self.fields = fields
+
+    def __call__(self, test_case):
+        setattr(test_case, _TEST_CASE_FIELDS_ATTRIBUTE, self.fields)
+        return test_case
+
+
+def get_test_case_fields(test_case):
+    """
+    Return the ``tcms.testcases.models.TestCase`` model fields attached
+    by the :class:`TestCase` decorator.
+
+    :param test_case: decorated callable, dictionary of fields or ``None``
+    :type test_case: callable or dict or None
+    :return: field values or an empty dictionary
+    :rtype: dict
+    """
+    if test_case is None:
+        return {}
+    if isinstance(test_case, dict):
+        return test_case
+    return getattr(test_case, _TEST_CASE_FIELDS_ATTRIBUTE, {}) or {}
+
 
 # pylint: disable=too-many-instance-attributes, too-many-public-methods
 class Backend:
@@ -496,31 +545,50 @@ class Backend:
             },
         )
 
-    def test_case_get_or_create(self, summary):
+    def test_case_get_or_create(self, summary=None, test_case_data=None):
         """
-        Search for a TestCase with the specified `summary` and Product.
-        If it doesn't exist in the database it will be created!
+        Search for a TestCase and return it, creating a new one when it
+        doesn't exist in the database!
 
         .. important::
 
             Test runner plugins **must** call this method!
 
+        The optional ``test_case_data`` argument may be a callable decorated
+        with :class:`TestCase` or a dictionary of TestCase model fields.
+
         :param summary: A TestCase summary
         :type summary: str
+        :param test_case_data: Decorated callable or TestCase model fields
+        :type test_case_data: callable or dict
         :return: Serialized ``tcms.testcase.models.TestCase`` and boolean
                  flag to indicate if the TestCase has just been created!
         :rtype: (dict, bool)
         """
+        fields = dict(get_test_case_fields(test_case_data))
+
+        # a summary supplied by the decorator is authoritative
+        summary = fields.get("summary", summary)
         summary = summary[:255]
         created = False
-        test_case = self.rpc.TestCase.filter(
-            {
+
+        # anything inside the decorator is an explicit decision by the
+        # user and is the canonical identifier; fall back to the automatic
+        # summary + product lookup only when the decorator has no fields
+        query = dict(fields)
+        query.pop("category__product", None)
+        if not query:
+            query = {
                 "summary": summary,
                 "category__product": self.product_id,
             }
-        )
 
+        test_case = self.rpc.TestCase.filter(query)
         if not test_case:
+            # `id` and `pk` are not model fields accepted by TestCase.create()
+            fields.pop("id", None)
+            fields.pop("pk", None)
+
             test_case = [
                 self.rpc.TestCase.create(
                     {
@@ -530,6 +598,7 @@ class Backend:
                         "case_status": self.confirmed_id,
                         "notes": self.created_by_text,
                         "is_automated": True,
+                        **fields,
                     }
                 )
             ]
