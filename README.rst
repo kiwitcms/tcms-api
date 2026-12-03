@@ -32,6 +32,20 @@ https://tcms-api.readthedocs.io/en/latest/modules/tcms_api.html
 CHANGELOG
 ---------
 
+v17.3 (03 Dec 2026)
+~~~~~~~~~~~~~~~~~~~
+
+- Allow additional HTTP headers (Josh Lubawy)
+- Add reference in CI yaml how to override CA trust stores. Closes
+  `Issue #56 <https://github.com/kiwitcms/tcms-api/issues/56>`_
+- Add ``TestCase`` decorator for stable test case identification. Closes
+  `Issue #126 <https://github.com/kiwitcms/tcms-api/issues/126>`_
+- Add support for bearer token authentication - specify ``token`` field in
+  ``tcms.conf`` or pass via ``extra_headers`` to ``TCMS()`` class
+- Remove Kerberos integration - removed in Kiwi TCMS Enterprise v16.5-mt
+- Require Python 3.9 or later
+
+
 v15.0 (22 Sep 2025)
 ~~~~~~~~~~~~~~~~~~~
 

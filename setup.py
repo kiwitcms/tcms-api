@@ -35,7 +35,7 @@ setup(
     name="tcms-api",
     version=get_version(),
     packages=["tcms_api"],
-    description="Python API for Kiwi",
+    description="Python API for Kiwi TCMS",
     long_description=LONG_DESCRIPTION,
     long_description_content_type="text/x-rst",
     maintainer="Kiwi TCMS",
